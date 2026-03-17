@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment</title>
+</head>
+<body>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    fetch('session_data.php')
+      .then(response => response.json())
+      .then(data => {
+        if (data.error) {
+          alert("Error: " + data.error);
+          return;
+        }
+
+        var options = {
+          key: data.key,
+          amount: 100, // Must match the amount in paise
+          currency: "INR",
+          name: "YAICESS Innovation Conference 2K25",
+          description: "Event Registration",
+          order_id: data.order_id,
+          handler: function (response) {
+            fetch('verify.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature
+              })
+            })
+            .then(res => res.json())
+            .then(result => {
+              if (result.success) {
+                window.location.href = 'register.php';
+              } else {
+                alert("Payment verification failed: " + result.message);
+              }
+            });
+          },
+          prefill: {
+            name: data.name,
+            email: data.email,
+            contact: data.phone
+          },
+          theme: {
+            color: "#3399cc"
+          }
+        };
+        var rzp = new Razorpay(options);
+        rzp.open();
+      })
+      .catch(error => {
+        alert("Failed to load payment data.");
+        console.error(error);
+      });
+  </script>
+</body>
+</html>
